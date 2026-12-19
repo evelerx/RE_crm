@@ -3,7 +3,7 @@
 AUDIT LOG
 Security fixes applied:
 // SECURITY FIX: Added a strict Content-Security-Policy meta tag with HTTPS upgrades and frame-ancestors protection.
-// SECURITY FIX: Removed third-party checkout/runtime scripts from the public landing page to reduce dependency and supply-chain exposure.
+// SECURITY FIX: Public enquiries use a constrained HTTPS form endpoint without exposing credentials.
 // SECURITY FIX: All form inputs are trimmed, length-limited, validated, and rendered only as text nodes.
 // SECURITY FIX: Added honeypot anti-spam fields to every public lead/contact form.
 // SECURITY FIX: Forms do not use insecure action URLs; lead requests use the HTTPS-only production API endpoint.
@@ -13,19 +13,19 @@ Security fixes applied:
 // SECURITY FIX: Added accessible focus states and keyboard-safe disclosure controls for drawer and FAQ interactions.
 
 CRM features added to landing page:
-- Lead pipeline, deal tracking, Deal Intelligence priorities, contacts, today tasks, ROI reporting, AI follow-ups, AI deal summaries, import/export, Google Workspace, Gmail attachments, Calendar/Meet, enterprise owners, employee IDs, admin revenue analytics, subscriber health tracking, Hotstar ads upload, security audit, demo accounts, AI assignment, builder documents, AI builder website publishing, managed marketing assist, subscription flows, PWA install, and support workflows.
+- Lead pipeline, deal tracking, Deal Intelligence priorities, contacts, today tasks, ROI reporting, AI follow-ups, AI deal summaries, import/export, Google Workspace, Gmail attachments, Calendar/Meet, enterprise owners, employee IDs, admin reporting, account health tracking, security audit, demo accounts, AI assignment, builder documents, AI builder website publishing, managed marketing assist, PWA install, and support workflows.
 
 Responsive fixes made:
 - Sticky glass navbar with hamburger drawer below 768px, clamp typography, 3/2/1 feature grids, mobile full-width CTAs, carousel-like testimonial scroller on mobile, no horizontal overflow, 44px minimum tap targets, and max-width responsive media.
 
 New sections added:
-- Hero, social proof, old-way/new-way comparison, full CRM feature grid, how it works, testimonials, pricing, FAQ accordion, final CTA, Contact Us, and expanded footer.
+- Hero, social proof, old-way/new-way comparison, full CRM feature grid, how it works, testimonials, FAQ accordion, final CTA, Contact Us, and expanded footer.
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self' https://api.northstonecrm.com https://formspree.io; connect-src 'self' https://api.northstonecrm.com https://formspree.io https://api.razorpay.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.razorpay.com; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self' https://api.northstonecrm.com https://formspree.io; connect-src 'self' https://api.northstonecrm.com https://formspree.io; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests">
   <title>Northstone CRM | Real Estate CRM for Builders and Brokers</title>
   <meta name="description" content="Northstone CRM helps real-estate brokers, builder teams, and enterprise owners track leads, manage deals, use AI follow-ups, publish builder websites, and close more business.">
   <meta name="robots" content="index,follow">
@@ -557,6 +557,22 @@ New sections added:
       justify-content: center;
     }
 
+    .assurance-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .assurance-card {
+      padding: 28px;
+    }
+    .assurance-card h3 {
+      margin: 14px 0 10px;
+    }
+    .assurance-card p {
+      margin: 0;
+      color: var(--muted);
+    }
+
     .faq-list { display: grid; gap: 12px; }
     .faq-item { border: 1px solid var(--line); border-radius: 18px; background: #fff; overflow: hidden; }
     .faq-trigger {
@@ -724,7 +740,7 @@ New sections added:
 
     @media (max-width: 1024px) {
       .hero-grid, .contact-grid { grid-template-columns: 1fr; }
-      .feature-grid, .pricing-grid, .marketing-grid, .legal-library { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .feature-grid, .pricing-grid, .marketing-grid, .assurance-grid, .legal-library { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .estimator-grid { grid-template-columns: 1fr; }
       .proof-strip { grid-template-columns: repeat(2, 1fr); }
     }
@@ -737,7 +753,7 @@ New sections added:
       .menu-toggle { display: inline-block; }
       .brand span small { display: none; }
       .hero-actions .btn, .form-actions .btn, .cta-banner .btn { width: 100%; }
-      .two-col, .feature-grid, .steps, .pricing-grid, .marketing-grid, .field-grid, .footer-grid, .footer-links, .estimator-grid, .legal-library { grid-template-columns: 1fr; }
+      .two-col, .feature-grid, .steps, .pricing-grid, .marketing-grid, .assurance-grid, .field-grid, .footer-grid, .footer-links, .estimator-grid, .legal-library { grid-template-columns: 1fr; }
       .testimonial-grid {
         display: flex;
         overflow-x: auto;
@@ -828,8 +844,6 @@ New sections added:
       <div class="nav-links">
         <a href="#features">Features</a>
         <a href="#builder">Builder Sites</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#addons">Add-ons</a>
         <a href="#faq">FAQ</a>
         <a href="#legal">Legal</a>
         <a href="#contact">Contact</a>
@@ -842,12 +856,10 @@ New sections added:
     <div class="mobile-menu" id="mobileMenu" hidden>
       <a href="#features">Features</a>
       <a href="#builder">Builder Sites</a>
-      <a href="#pricing">Pricing</a>
-      <a href="#addons">Add-ons</a>
       <a href="#faq">FAQ</a>
       <a href="#legal">Legal</a>
       <a href="#contact">Contact</a>
-      <a class="btn btn-primary" href="#contact">Get Started Free</a>
+      <a class="btn btn-primary" href="#contact">Request a Demo</a>
     </div>
   </header>
 
@@ -859,7 +871,7 @@ New sections added:
           <h1>Close property deals faster.</h1>
           <p class="lead">Northstone keeps your leads, contacts, follow-ups, ROI, team IDs, builder documents, and customer conversations in one clean workspace.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#contact">Start Free Trial</a>
+            <a class="btn btn-primary" href="#contact">Request a Demo</a>
             <a class="btn btn-secondary" href="#how-it-works">Watch Demo</a>
           </div>
           <div class="trust-row" aria-label="Social proof">
@@ -943,15 +955,42 @@ New sections added:
           <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 19V5m0 14h16M8 17V9m4 8V7m4 10v-5"/></svg></span><h3>Insights dashboard</h3><p>Understand stage counts, market signals, pipeline health, and portfolio trends.</p></article>
           <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 3v12m0 0l4-4m-4 4l-4-4"/><path d="M5 21h14"/></svg></span><h3>Import and export</h3><p>Bring in records from spreadsheets and export data when your team needs it.</p></article>
           <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M3 7h18M7 7v14m10-14v14M5 21h14V7L12 3 5 7z"/></svg></span><h3>Enterprise team control</h3><p>Create owner accounts, employee IDs, team limits, support threads, and audit visibility.</p></article>
-          <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4"/></svg></span><h3>Admin controls</h3><p>Manage users, demo accounts, AI access, subscriptions, security, and account recovery.</p></article>
+          <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4"/></svg></span><h3>Admin controls</h3><p>Manage users, demo accounts, AI access, security, and account recovery.</p></article>
           <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 4h16v16H4z"/><path d="M4 8h16M8 4v16"/></svg></span><h3>Google Workspace</h3><p>Send Gmail with attachments, create Calendar events, add Meet links, and test connections.</p></article>
           <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="9"/></svg></span><h3>Deal Intelligence</h3><p>Rank active deals by urgency, stalled follow-ups, value, engagement, and ad-budget potential.</p></article>
           <article class="card feature-card" id="builder"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-7h6v7"/></svg></span><h3>Builder websites</h3><p>Builder subscribers can publish a simple public website with projects, photos, and contact forms.</p></article>
           <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span><h3>Builder documents</h3><p>Create project overviews, offers, brochures, and compliance-style communication drafts.</p></article>
           <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 12h4l3 8 5-16 3 8h1"/></svg></span><h3>Marketing assist</h3><p>Request managed property marketing help and plan ad budgets with clearer lead goals.</p></article>
-          <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 19V5m0 14h16M8 17V9m4 8V7m4 10v-5"/></svg></span><h3>Admin revenue analytics</h3><p>Track subscription MRR, ARR, renewals, churn, plan split, and subscriber growth from admin.</p></article>
-          <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11l-3 3-2-2"/></svg></span><h3>Subscriber health table</h3><p>Admin can monitor plan, renewal, payment, usage, health score, and churn risk in one place.</p></article>
+          <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 19V5m0 14h16M8 17V9m4 8V7m4 10v-5"/></svg></span><h3>Business insights</h3><p>Track pipeline movement, team activity, follow-up performance, and conversion trends from one workspace.</p></article>
+          <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11l-3 3-2-2"/></svg></span><h3>Workspace health</h3><p>Monitor usage, account health, and adoption signals in one place.</p></article>
           <article class="card feature-card"><span class="icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg></span><h3>Hotstar ad upload</h3><p>Prepare video or banner campaigns with targeting, schedule, budget, preview, status, and metrics.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="assurance" aria-label="Business assurance">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">A practical partnership</span>
+          <h2>Make the decision with clarity, not just confidence.</h2>
+          <p class="lead">For serious teams, Northstone conversations cover the commercial case, the working commitments, and the controls that keep your sales operation moving.</p>
+        </div>
+        <div class="assurance-grid">
+          <article class="card assurance-card">
+            <span class="icon" aria-hidden="true">&#128737;</span>
+            <h3>Business continuity</h3>
+            <p>For enterprise engagements, contract discussions can cover safeguards, operational reserve arrangements, account ownership, support, and continuity expectations before you commit.</p>
+          </article>
+          <article class="card assurance-card">
+            <span class="icon" aria-hidden="true">&#128200;</span>
+            <h3>A measurable ROI case</h3>
+            <p>Use your existing lead volume, follow-up discipline, deal cycle, and team time to define the sales and productivity improvements you want to measure.</p>
+          </article>
+          <article class="card assurance-card">
+            <span class="icon" aria-hidden="true">&#129309;</span>
+            <h3>Clear commitments, lower risk</h3>
+            <p>Start with a scoped pilot and agreed success measures, then document service responsibilities, onboarding milestones, and support expectations.</p>
+          </article>
         </div>
       </div>
     </section>
@@ -984,6 +1023,8 @@ New sections added:
       </div>
     </section>
 
+    <!-- Pricing and payment options are intentionally handled in private sales conversations. -->
+    <!--
     <section class="section pricing-dark" id="pricing">
       <div class="container">
         <div class="section-head">
@@ -1162,6 +1203,8 @@ New sections added:
       </div>
     </section>
 
+    -->
+
     <section class="section" id="faq">
       <div class="container">
         <div class="section-head">
@@ -1171,10 +1214,12 @@ New sections added:
         <div class="faq-list">
           <article class="faq-item"><button class="faq-trigger" type="button" aria-expanded="false">What is Northstone CRM?<span>+</span></button><div class="faq-panel" hidden>Northstone is a real-estate CRM that helps you track leads, deals, contacts, tasks, ROI, reports, and team activity from one place.</div></article>
           <article class="faq-item"><button class="faq-trigger" type="button" aria-expanded="false">Who is it for?<span>+</span></button><div class="faq-panel" hidden>It is built for solo brokers, broker teams, CP networks, enterprise owners, and builder organizations that need a cleaner sales operating system.</div></article>
-          <article class="faq-item"><button class="faq-trigger" type="button" aria-expanded="false">Is it free?<span>+</span></button><div class="faq-panel" hidden>You can request a free trial or demo. Paid plans unlock long-term usage, team controls, builder workflows, and managed support.</div></article>
+          <article class="faq-item"><button class="faq-trigger" type="button" aria-expanded="false">Can I book a demo?<span>+</span></button><div class="faq-panel" hidden>Yes. Tell us about your sales workflow and team, and we will arrange a guided product conversation.</div></article>
           <article class="faq-item"><button class="faq-trigger" type="button" aria-expanded="false">How is data stored?<span>+</span></button><div class="faq-panel" hidden>Production data is handled by the backend and database environment. Public landing forms only send safe lead details to the HTTPS API or show a local contact success state.</div></article>
           <article class="faq-item"><button class="faq-trigger" type="button" aria-expanded="false">Can I import contacts?<span>+</span></button><div class="faq-panel" hidden>Yes. Northstone supports importing and exporting contacts and deal data so teams are not locked into manual entry.</div></article>
-          <article class="faq-item"><button class="faq-trigger" type="button" aria-expanded="false">Is support included?<span>+</span></button><div class="faq-panel" hidden>Yes. Enterprise and builder accounts include an owner support workflow, and all public inquiries receive a response promise within 24 hours.</div></article>
+          <article class="faq-item"><button class="faq-trigger" type="button" aria-expanded="false">How does support work?<span>+</span></button><div class="faq-panel" hidden>Our team provides a support workflow for implementation questions, while all public enquiries receive a response within 24 hours.</div></article>
+          <article class="faq-item"><button class="faq-trigger" type="button" aria-expanded="false">Can we begin with a pilot?<span>+</span></button><div class="faq-panel" hidden>For qualified teams, we can define a focused pilot scope, onboarding milestones, and success measures before planning the next phase together.</div></article>
+          <article class="faq-item"><button class="faq-trigger" type="button" aria-expanded="false">How do you help us justify ROI?<span>+</span></button><div class="faq-panel" hidden>During discovery, we map the outcomes your team wants to improve—such as follow-up completion, visibility of active deals, response time, and time spent on manual reporting—so you can evaluate the fit with clear measures.</div></article>
         </div>
       </div>
     </section>
@@ -1190,7 +1235,7 @@ New sections added:
             <h2>Ready to grow your business?</h2>
             <p>Start with a guided setup. No credit card required for the first conversation.</p>
           </div>
-          <a class="btn btn-secondary" href="#contact">Start Free — No Credit Card Required</a>
+          <a class="btn btn-secondary" href="#contact">Request a Guided Demo</a>
         </div>
       </div>
     </section>
@@ -1206,7 +1251,7 @@ New sections added:
           <article class="legal-document">
             <span class="eyebrow">Customer terms</span>
             <h3>Terms and Conditions</h3>
-            <p>How service access, plans, fees, refunds, acceptable use, support, data handling, and dispute resolution work for Northstone customers.</p>
+            <p>How service access, acceptable use, support, data handling, and dispute resolution work for Northstone customers.</p>
             <a class="btn btn-secondary" href="/terms">Read terms and conditions</a>
           </article>
           <article class="legal-document">
@@ -1252,17 +1297,14 @@ New sections added:
           <div class="field-grid">
             <div class="floating-field"><input id="contactPhone" name="phone" type="tel" autocomplete="tel" required maxlength="24"><label for="contactPhone">Phone</label></div>
             <div class="floating-field">
-              <select id="contactPlan" name="plan" required>
-                <option value="">Select subscription</option>
-                <option value="Solo">Solo</option>
-                <option value="Enterprise">Enterprise</option>
-                <option value="Builder">Builder</option>
-                <option value="Lifetime Access">Lifetime Access</option>
-                <option value="Custom">Custom</option>
-                <option value="CRM + Marketing Assist">CRM + Marketing Assist</option>
-                <option value="CRM + Managed Marketing">CRM + Managed Marketing</option>
+              <select id="contactPurpose" name="purpose" required>
+                <option value="">Select enquiry type</option>
+                <option value="CRM demo">CRM demo</option>
+                <option value="Team setup">Team setup</option>
+                <option value="Marketing support">Marketing support</option>
+                <option value="General enquiry">General enquiry</option>
               </select>
-              <label for="contactPlan">Subscription for demo</label>
+              <label for="contactPurpose">How can we help?</label>
             </div>
           </div>
           <div class="field-grid">
@@ -1290,6 +1332,7 @@ New sections added:
     </section>
   </main>
 
+  <!--
   <div class="checkout-overlay" id="checkoutOverlay" hidden>
     <div class="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
       <button class="checkout-modal-close" type="button" id="checkoutModalClose" aria-label="Close">×</button>
@@ -1323,6 +1366,7 @@ New sections added:
       </div>
     </div>
   </div>
+  -->
 
   <footer class="footer">
     <div class="container footer-grid">
@@ -1340,8 +1384,8 @@ New sections added:
         <div class="copyright">© 2025 Northstone. All Rights Reserved.</div>
       </div>
       <div class="footer-links">
-        <div><h3>Product</h3><a href="#features">Features</a><a href="#builder">Builder websites</a><a href="#addons">Marketing Add-ons</a><a href="#how-it-works">How it works</a></div>
-        <div><h3>Company</h3><a href="#pricing">Pricing</a><a href="#about">About</a><a href="#contact">Contact</a></div>
+        <div><h3>Product</h3><a href="#features">Features</a><a href="#builder">Builder websites</a><a href="#how-it-works">How it works</a></div>
+        <div><h3>Company</h3><a href="#about">About</a><a href="#contact">Contact</a></div>
         <div><h3>Legal</h3><a href="#legal">Legal center</a><a href="/terms">Terms and conditions</a><a href="/privacy">Privacy Policy</a><a href="https://app.northstonecrm.com/login" target="_blank" rel="noopener noreferrer">CRM Login</a></div>
       </div>
     </div>
@@ -1350,15 +1394,9 @@ New sections added:
   <script>
     (() => {
       "use strict";
-      const API_BASE = "https://api.northstonecrm.com"; // SECURITY FIX: HTTPS-only production endpoint prevents insecure checkout submission.
       const FORMSPREE_ENQUIRY_ENDPOINT = "https://formspree.io/f/xgakodly";
       const menuButton = document.querySelector(".menu-toggle");
       const mobileMenu = document.getElementById("mobileMenu");
-      const pricingState = {
-        enterpriseExtraIds: 0,
-        builderExtraIds: 0
-      };
-
       function cleanText(value, maxLength) {
         // SECURITY FIX: Strip angle brackets and cap length before any user-entered value is processed.
         return String(value || "").replace(/[<>]/g, "").trim().slice(0, maxLength);
@@ -1374,82 +1412,7 @@ New sections added:
         node.className = `form-message ${type || ""}`.trim();
       }
 
-      function formatInr(amount) {
-        return new Intl.NumberFormat("en-IN", {
-          style: "currency",
-          currency: "INR",
-          maximumFractionDigits: 0
-        }).format(amount);
-      }
-
-      function parseExtraIds(value) {
-        const parsed = Number.parseInt(String(value || "0"), 10);
-        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-      }
-
-      function enterpriseMonthlyTotal() {
-        return 6999 + pricingState.enterpriseExtraIds * 899;
-      }
-
-      function builderMonthlyTotal() {
-        return 11999 + pricingState.builderExtraIds * 999;
-      }
-
-      function updateEstimatorUi() {
-        const soloNode = document.getElementById("soloEstimate");
-        const enterpriseNode = document.getElementById("enterpriseEstimate");
-        const builderNode = document.getElementById("builderEstimate");
-        if (soloNode) soloNode.textContent = `${formatInr(1199)}/mo`;
-        if (enterpriseNode) enterpriseNode.textContent = `${formatInr(enterpriseMonthlyTotal())}/mo`;
-        if (builderNode) builderNode.textContent = `${formatInr(builderMonthlyTotal())}/mo`;
-      }
-
-      function setContactPlan(plan, message) {
-        const textarea = document.getElementById("contactMessage");
-        const planSelect = document.getElementById("contactPlan");
-        if (planSelect && plan) planSelect.value = plan;
-        if (textarea && message) textarea.value = message;
-      }
-
-      function redirectEnterpriseInquiry() {
-        setContactPlan(
-          "Enterprise",
-          `I want to discuss the Enterprise plan for my real-estate business. We currently need ${pricingState.enterpriseExtraIds} extra IDs beyond the 5 included IDs.`
-        );
-        const contactSection = document.getElementById("contact");
-        if (contactSection) contactSection.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-
-      function redirectLifetimeInquiry() {
-        setContactPlan(
-          "Lifetime Access",
-          "I want to discuss the Lifetime Firm Operations Suite (INR 2.99 lakh, including 20 employee IDs). Please share the onboarding process and options for extra employee IDs, storage, and integrations."
-        );
-        const contactSection = document.getElementById("contact");
-        if (contactSection) contactSection.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-
-      function ensureRazorpayScript() {
-        return new Promise((resolve, reject) => {
-          if (globalThis.Razorpay) {
-            resolve();
-            return;
-          }
-          const existing = document.querySelector('script[data-razorpay-checkout="true"]');
-          if (existing) {
-            existing.addEventListener("load", () => resolve(), { once: true });
-            existing.addEventListener("error", () => reject(new Error("Razorpay checkout failed to load.")), { once: true });
-            return;
-          }
-          const script = document.createElement("script");
-          script.src = "https://checkout.razorpay.com/v1/checkout.js";
-          script.dataset.razorpayCheckout = "true";
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error("Razorpay checkout failed to load."));
-          document.body.appendChild(script);
-        });
-      }
-
+      /*
       async function postJson(path, payload) {
         // SECURITY FIX: All checkout calls go through this fixed HTTPS API base; no credentials ever live in this file.
         const response = await fetch(`${API_BASE}${path}`, {
@@ -1647,6 +1610,8 @@ New sections added:
         });
       }
 
+      */
+
       function closeDrawer() {
         if (!mobileMenu || !menuButton) return;
         mobileMenu.hidden = true;
@@ -1675,6 +1640,7 @@ New sections added:
         });
       });
 
+      /*
       const enterpriseExtraIdsInput = document.getElementById("enterpriseExtraIds");
       const builderExtraIdsInput = document.getElementById("builderExtraIds");
       if (enterpriseExtraIdsInput) {
@@ -1718,6 +1684,8 @@ New sections added:
         button.addEventListener("click", redirectLifetimeInquiry);
       });
 
+      */
+
       async function submitLead(payload) {
         // The public enquiry form uses the dedicated Formspree endpoint so enquiries remain deliverable
         // while the CRM API is being moved between hosting providers. No credentials are exposed here.
@@ -1756,26 +1724,25 @@ New sections added:
           const name = cleanText(contactForm.name.value, 90);
           const email = cleanText(contactForm.email.value, 120);
           const phone = cleanText(contactForm.phone.value, 24);
-          const plan = cleanText(contactForm.plan.value, 60);
+          const purpose = cleanText(contactForm.purpose.value, 60);
           const companyName = cleanText(contactForm.company.value, 160);
           const city = cleanText(contactForm.city.value, 120);
           const teamSize = Number.parseInt(String(contactForm.teamSize.value || "0"), 10);
           const message = cleanText(contactForm.message.value, 800);
-          if (!name || !validEmail(email) || !phone || !plan || !companyName || !city || !Number.isInteger(teamSize) || teamSize < 1 || message.length < 10) {
+          if (!name || !validEmail(email) || !phone || !purpose || !companyName || !city || !Number.isInteger(teamSize) || teamSize < 1 || message.length < 10) {
             setMessage(messageNode, "Please complete every field and enter a message of at least 10 characters.", "error");
             return;
           }
           try {
-            const preferredPlan = plan === "Lifetime Access" ? "custom" : plan.toLowerCase();
             await submitLead({
               full_name: name,
               email,
               phone,
               company_name: companyName,
               city,
-              preferred_plan: preferredPlan,
+              preferred_plan: "custom",
               team_size: teamSize,
-              message: `[${plan}] ${message}`
+              message: `[${purpose}] ${message}`
             });
             contactForm.reset();
             setMessage(messageNode, "Your enquiry was sent to the Northstone team. We'll reach out within 24 hours.", "success");
