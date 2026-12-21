@@ -1,5 +1,5 @@
 /* global self, caches, fetch, Response */
-const CACHE_NAME = "northstone-shell-v3";
+const CACHE_NAME = "northstone-shell-v4";
 const SHELL_URLS = ["/", "/manifest.webmanifest", "/northstone-logo-icon.png"];
 
 self.addEventListener("install", (event) => {
@@ -22,6 +22,10 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  // Only cache the app shell. API calls (api.northstonecrm.com) must go straight to
+  // the network: caching them served stale private data and turned every backend
+  // error into a fake "Offline" response.
+  if (new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {

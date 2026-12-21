@@ -110,6 +110,32 @@ else:
 engine = create_engine(DATABASE_URL, **engine_kwargs)
 
 
+if not DATABASE_URL.startswith("sqlite"):
+    from psycopg.types.datetime import TimestamptzBinaryLoader, TimestamptzLoader
+    from sqlalchemy import event
+
+    def _to_naive_utc(value):
+        if isinstance(value, datetime) and value.tzinfo is not None:
+            return value.astimezone(timezone.utc).replace(tzinfo=None)
+        return value
+
+    class _NaiveUtcTimestamptzLoader(TimestamptzLoader):
+        def load(self, data):
+            return _to_naive_utc(super().load(data))
+
+    class _NaiveUtcTimestamptzBinaryLoader(TimestamptzBinaryLoader):
+        def load(self, data):
+            return _to_naive_utc(super().load(data))
+
+    @event.listens_for(engine, "connect")
+    def _naive_utc_timestamps(dbapi_connection, _record):
+        # Some Supabase columns are timestamptz while the app compares against naive
+        # UTC datetimes everywhere. Return every timestamptz as naive UTC so those
+        # comparisons can't raise "can't compare offset-naive and offset-aware".
+        dbapi_connection.adapters.register_loader("timestamptz", _NaiveUtcTimestamptzLoader)
+        dbapi_connection.adapters.register_loader("timestamptz", _NaiveUtcTimestamptzBinaryLoader)
+
+
 def _utc_now_naive() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
