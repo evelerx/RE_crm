@@ -1036,6 +1036,7 @@ class ContactPropertyRef(BaseModel):
     id: UUID
     title: str
     stage: str = ""
+    inventory_status: str = ""
 
 
 class ContactRead(BaseModel):

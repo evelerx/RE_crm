@@ -80,7 +80,18 @@ export default function ContactsPage() {
     void load();
   }, []);
 
-  const contactNames = useMemo(() => new Map(contacts.map((c) => [c.id, c.name])), [contacts]);
+  // dealId -> clients it is already shortlisted for (one property can go to many clients)
+  const dealClients = useMemo(() => {
+    const map = new Map<string, { id: string; name: string }[]>();
+    for (const c of contacts) {
+      for (const p of c.properties ?? []) {
+        const list = map.get(p.id) ?? [];
+        list.push({ id: c.id, name: c.name });
+        map.set(p.id, list);
+      }
+    }
+    return map;
+  }, [contacts]);
 
   async function saveProperties(contactId: string, dealIds: string[]) {
     return api<Contact>(`/contacts/${contactId}/properties`, { method: "PUT", body: JSON.stringify({ deal_ids: dealIds }) });
@@ -217,8 +228,14 @@ export default function ContactsPage() {
                   {c.properties?.length ? (
                     <div className="contactProps">
                       {c.properties.map((p) => (
-                        <Link key={p.id} to={`/deals/${p.id}`} className="tag" title={p.stage ? `Stage: ${p.stage}` : undefined}>
+                        <Link
+                          key={p.id}
+                          to={`/deals/${p.id}`}
+                          className={p.inventory_status === "sold" ? "tag soldTag" : "tag"}
+                          title={p.inventory_status === "sold" ? "Sold" : p.stage ? `Stage: ${p.stage}` : undefined}
+                        >
                           {p.title}
+                          {p.inventory_status === "sold" ? " · Sold" : ""}
                         </Link>
                       ))}
                     </div>
@@ -275,7 +292,7 @@ export default function ContactsPage() {
       <Modal title="Create Contact" open={createOpen} onClose={() => setCreateOpen(false)}>
         <CreateContactForm
           deals={deals}
-          contactNames={contactNames}
+          dealClients={dealClients}
           onCreate={async (payload, dealIds) => {
             let created = await api<Contact>("/contacts", { method: "POST", body: JSON.stringify(payload) });
             if (dealIds.length) created = await saveProperties(created.id, dealIds);
@@ -293,7 +310,7 @@ export default function ContactsPage() {
             initialValue={editingContact}
             submitLabel="Save changes"
             deals={deals}
-            contactNames={contactNames}
+            dealClients={dealClients}
             contactId={editingContact.id}
             onCreate={async (payload, dealIds) => {
               let updated = await updateContactRequest(editingContact.id, payload as ContactUpdate);
@@ -316,14 +333,14 @@ function CreateContactForm({
   initialValue,
   submitLabel = "Create contact",
   deals,
-  contactNames,
+  dealClients,
   contactId,
 }: {
   onCreate: (payload: ContactCreate, dealIds: string[]) => Promise<void>;
   initialValue?: Partial<Contact> | null;
   submitLabel?: string;
   deals: Deal[];
-  contactNames: Map<string, string>;
+  dealClients: Map<string, { id: string; name: string }[]>;
   contactId?: string;
 }) {
   const [name, setName] = useState(initialValue?.name ?? "");
@@ -397,7 +414,7 @@ function CreateContactForm({
           budget={budget}
           selected={dealIds}
           onChange={setDealIds}
-          contactNames={contactNames}
+          dealClients={dealClients}
           contactId={contactId}
         />
       </div>
@@ -432,14 +449,14 @@ function PropertyPicker({
   budget,
   selected,
   onChange,
-  contactNames,
+  dealClients,
   contactId,
 }: {
   deals: Deal[];
   budget: string;
   selected: string[];
   onChange: (ids: string[]) => void;
-  contactNames: Map<string, string>;
+  dealClients: Map<string, { id: string; name: string }[]>;
   contactId?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -456,6 +473,7 @@ function PropertyPicker({
     const term = query.trim().toLowerCase();
     return deals
       .filter((deal) => {
+        if (isSold(deal) && !selectedSet.has(deal.id)) return false;
         if (term && !`${deal.title} ${deal.city} ${deal.area}`.toLowerCase().includes(term)) return false;
         if (showAll || budgetRange == null) return true;
         return inBudget(deal) || selectedSet.has(deal.id);
@@ -464,8 +482,9 @@ function PropertyPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deals, query, showAll, budgetRange, selectedSet]);
 
+  const isSold = (deal: Deal) => deal.inventory_status === "sold" || deal.status === "closed";
   const toggle = (id: string) => onChange(selectedSet.has(id) ? selected.filter((x) => x !== id) : [...selected, id]);
-  const inBudgetCount = budgetRange ? deals.filter(inBudget).length : 0;
+  const inBudgetCount = budgetRange ? deals.filter((d) => inBudget(d) && !isSold(d)).length : 0;
 
   return (
     <div className="propPicker">
@@ -509,7 +528,10 @@ function PropertyPicker({
           <div className="propPickerList" role="listbox" aria-multiselectable="true">
             {options.length ? (
               options.map((deal) => {
-                const linkedTo = deal.contact_id && deal.contact_id !== contactId ? contactNames.get(deal.contact_id) : null;
+                const others = (dealClients.get(deal.id) ?? []).filter((c) => c.id !== contactId);
+                const sharedWith = others.length
+                  ? ` · also shortlisted for ${others.slice(0, 2).map((c) => c.name).join(", ")}${others.length > 2 ? ` +${others.length - 2}` : ""}`
+                  : "";
                 return (
                   <label key={deal.id} className="propOption">
                     <input type="checkbox" checked={selectedSet.has(deal.id)} onChange={() => toggle(deal.id)} />
@@ -517,10 +539,10 @@ function PropertyPicker({
                       <b>{deal.title}</b>
                       <span className="muted small">
                         {[deal.area, deal.city].filter(Boolean).join(", ") || "No location"} · {formatInr(deal.ticket_size)}
-                        {linkedTo ? ` · linked to ${linkedTo}` : ""}
+                        {sharedWith}
                       </span>
                     </span>
-                    {inBudget(deal) ? <span className="propBadge">In budget</span> : null}
+                    {isSold(deal) ? <span className="propBadge sold">Sold</span> : inBudget(deal) ? <span className="propBadge">In budget</span> : null}
                   </label>
                 );
               })

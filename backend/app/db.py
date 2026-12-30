@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import or_, text
+from sqlalchemy import delete as sa_delete, or_, text
 from sqlalchemy.pool import NullPool
 from sqlmodel import Session, SQLModel, create_engine, select
 
@@ -16,6 +16,7 @@ from .models import (
     BuilderWebsite,
     BuilderWebsiteProperty,
     Contact,
+    ContactProperty,
     Deal,
     DealClosureEvent,
     DealImage,
@@ -222,6 +223,18 @@ def delete_demo_account_tree(session: Session, root_user: User) -> dict[str, int
                 )
             )
         ).all(),
+    )
+    session.exec(
+        sa_delete(ContactProperty).where(
+            or_(
+                ContactProperty.deal_id.in_(
+                    select(Deal.id).where(or_(Deal.owner_id.in_(all_user_ids), Deal.enterprise_owner_id == owner_id))
+                ),
+                ContactProperty.contact_id.in_(
+                    select(Contact.id).where(or_(Contact.owner_id.in_(all_user_ids), Contact.enterprise_owner_id == owner_id))
+                ),
+            )
+        )
     )
     counts["deals"] += _delete_rows(
         session,
@@ -625,6 +638,22 @@ def _migrate_single_team_to_membership(session: Session) -> None:
         session.commit()
 
 
+def _backfill_contact_properties(session: Session) -> None:
+    """Copy existing single-client links (Deal.contact_id) into ContactProperty. Idempotent."""
+    linked = session.exec(select(Deal.id, Deal.contact_id, Deal.enterprise_owner_id).where(Deal.contact_id.is_not(None))).all()
+    if not linked:
+        return
+    existing = set(session.exec(select(ContactProperty.contact_id, ContactProperty.deal_id)).all())
+    added = 0
+    for deal_id, contact_id, enterprise_owner_id in linked:
+        if (contact_id, deal_id) in existing:
+            continue
+        session.add(ContactProperty(contact_id=contact_id, deal_id=deal_id, enterprise_owner_id=enterprise_owner_id))
+        added += 1
+    if added:
+        session.commit()
+
+
 def init_db() -> None:
     global _db_initialized, _last_purge
     if _db_initialized:
@@ -635,6 +664,7 @@ def init_db() -> None:
     with Session(engine) as session:
         normalize_existing_enterprise_data(session)
         _migrate_single_team_to_membership(session)
+        _backfill_contact_properties(session)
         purge_expired_demo_accounts(session)
     _last_purge = _utc_now_naive()
     _db_initialized = True

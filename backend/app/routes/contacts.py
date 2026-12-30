@@ -3,12 +3,13 @@ from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import delete as sa_delete
 from sqlmodel import Session, col, select
 
 from ..auth import get_current_user
 from ..db import get_session
 from ..enterprise_scope import assign_enterprise_fields, is_workspace_manager, user_can_access_record, user_can_edit_record, user_read_filter
-from ..models import Contact, Deal, User
+from ..models import Contact, ContactProperty, Deal, User
 from ..schemas import ContactCreate, ContactPropertiesUpdate, ContactPropertyRef, ContactRead, ContactUpdate
 
 
@@ -16,20 +17,27 @@ router = APIRouter(prefix="/contacts", tags=["contacts"])
 
 
 def _with_properties(session: Session, user: User, contacts: List[Contact]) -> List[ContactRead]:
-    """Attach the deals/properties linked to each contact, in one query."""
+    """Attach each contact's linked properties (ContactProperty links + legacy Deal.contact_id)."""
     ids = [c.id for c in contacts]
-    linked: dict[UUID, list[ContactPropertyRef]] = {cid: [] for cid in ids}
+    linked: dict[UUID, dict[UUID, ContactPropertyRef]] = {cid: {} for cid in ids}
     if ids:
-        deals = session.exec(
-            select(Deal)
-            .where(col(Deal.contact_id).in_(ids))
+        rows = session.exec(
+            select(ContactProperty.contact_id, Deal)
+            .join(Deal, ContactProperty.deal_id == Deal.id)
+            .where(col(ContactProperty.contact_id).in_(ids))
             .where(user_read_filter(Deal, user))
-            .order_by(col(Deal.updated_at).desc())
         ).all()
-        for deal in deals:
-            linked[deal.contact_id].append(ContactPropertyRef(id=deal.id, title=deal.title, stage=deal.stage or ""))
+        primary = session.exec(
+            select(Deal).where(col(Deal.contact_id).in_(ids)).where(user_read_filter(Deal, user))
+        ).all()
+        pairs = [(cid, deal) for cid, deal in rows] + [(deal.contact_id, deal) for deal in primary]
+        for cid, deal in sorted(pairs, key=lambda pair: pair[1].updated_at, reverse=True):
+            linked[cid].setdefault(
+                deal.id,
+                ContactPropertyRef(id=deal.id, title=deal.title, stage=deal.stage or "", inventory_status=deal.inventory_status or ""),
+            )
     return [
-        ContactRead.model_validate(c, from_attributes=True).model_copy(update={"properties": linked.get(c.id, [])})
+        ContactRead.model_validate(c, from_attributes=True).model_copy(update={"properties": list(linked.get(c.id, {}).values())})
         for c in contacts
     ]
 
@@ -102,35 +110,43 @@ def set_contact_properties(
     session: Session = Depends(get_session),
     user: User = Depends(get_current_user),
 ):
-    """Link exactly these deals/properties to the contact; unlink the rest.
+    """Make exactly these properties linked to the client.
 
-    A deal holds one contact, so selecting a deal linked to another client moves it here.
+    Linking never takes a property away from other clients: one property can be
+    shown to many clients.
     """
     contact = session.get(Contact, contact_id)
     if not contact or not user_can_edit_record(contact, user):
         raise HTTPException(status_code=404, detail="Contact not found")
 
     wanted = set(payload.deal_ids)
-    now = datetime.utcnow()
-    current = session.exec(
-        select(Deal).where(Deal.contact_id == contact.id).where(user_read_filter(Deal, user))
-    ).all()
-    for deal in current:
-        if deal.id not in wanted and user_can_edit_record(deal, user):
-            deal.contact_id = None
-            deal.updated_at = now
-            session.add(deal)
     for deal_id in wanted:
         deal = session.get(Deal, deal_id)
         if not deal or not user_can_access_record(deal, user):
             raise HTTPException(status_code=404, detail="Property not found")
-        if deal.contact_id == contact.id:
-            continue
-        if not user_can_edit_record(deal, user):
-            raise HTTPException(status_code=403, detail=f"You can't change the client on '{deal.title}'")
-        deal.contact_id = contact.id
-        deal.updated_at = now
-        session.add(deal)
+
+    existing = session.exec(select(ContactProperty).where(ContactProperty.contact_id == contact.id)).all()
+    existing_ids = {row.deal_id for row in existing}
+    for row in existing:
+        if row.deal_id not in wanted:
+            session.delete(row)
+    for deal_id in wanted - existing_ids:
+        session.add(
+            ContactProperty(
+                contact_id=contact.id,
+                deal_id=deal_id,
+                enterprise_owner_id=contact.enterprise_owner_id,
+                created_by_user_id=user.id,
+            )
+        )
+    # Deals whose primary client is this contact but were unticked: clear that link too,
+    # otherwise they would keep showing up for this client.
+    now = datetime.utcnow()
+    for deal in session.exec(select(Deal).where(Deal.contact_id == contact.id)).all():
+        if deal.id not in wanted and user_can_edit_record(deal, user):
+            deal.contact_id = None
+            deal.updated_at = now
+            session.add(deal)
     session.commit()
     return _with_properties(session, user, [contact])[0]
 
@@ -146,6 +162,10 @@ def delete_contact(
         raise HTTPException(status_code=404, detail="Contact not found")
     if not is_workspace_manager(user):
         raise HTTPException(status_code=403, detail="Only the workspace manager can delete CRM records")
+    session.exec(sa_delete(ContactProperty).where(ContactProperty.contact_id == contact.id))
+    for deal in session.exec(select(Deal).where(Deal.contact_id == contact.id)).all():
+        deal.contact_id = None
+        session.add(deal)
     session.delete(contact)
     session.commit()
     return {"deleted": True}

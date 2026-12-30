@@ -5,7 +5,7 @@ from datetime import date, datetime
 from typing import Optional
 from uuid import UUID, uuid4
 
-from sqlalchemy import BigInteger, Column
+from sqlalchemy import BigInteger, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -157,6 +157,23 @@ class Contact(SQLModel, table=True):
     notes: str = ""
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class ContactProperty(SQLModel, table=True):
+    """A property (deal/inventory) shortlisted for or shown to a client.
+
+    Many-to-many: one property can be shown to many clients and one client can
+    have many properties. Deal.contact_id stays as the deal's primary client.
+    """
+
+    __table_args__ = (UniqueConstraint("contact_id", "deal_id", name="uq_contactproperty_contact_deal"),)
+
+    id: UUID = Field(default_factory=uuid4, primary_key=True, index=True)
+    contact_id: UUID = Field(foreign_key="contact.id", index=True)
+    deal_id: UUID = Field(foreign_key="deal.id", index=True)
+    enterprise_owner_id: Optional[UUID] = Field(default=None, foreign_key="user.id", index=True)
+    created_by_user_id: Optional[UUID] = Field(default=None, foreign_key="user.id", index=True)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class Deal(SQLModel, table=True):

@@ -40,6 +40,7 @@ export type ContactProperty = {
   id: string;
   title: string;
   stage: string;
+  inventory_status: string;
 };
 
 export type Contact = {

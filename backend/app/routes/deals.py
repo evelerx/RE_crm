@@ -20,7 +20,7 @@ from ..enterprise_scope import (
     user_can_edit_record,
     user_read_filter,
 )
-from ..models import Activity, Contact, Deal, DealClosureEvent, DealImage, DealStageEvent, Profile, User
+from ..models import Activity, Contact, ContactProperty, Deal, DealClosureEvent, DealImage, DealStageEvent, Profile, User
 from .governance import _policy, _storage_used
 from ..services.notifications import create_notification
 from ..schemas import (
@@ -943,6 +943,7 @@ def delete_deal(
         summary=f"Deleted deal {deal.title}",
         enterprise_owner_id=getattr(deal, "enterprise_owner_id", None),
     )
+    session.exec(delete(ContactProperty).where(ContactProperty.deal_id == deal.id))
     session.exec(delete(Activity).where(Activity.deal_id == deal.id))
     session.exec(delete(DealStageEvent).where(DealStageEvent.deal_id == deal.id))
     session.exec(delete(DealClosureEvent).where(DealClosureEvent.deal_id == deal.id))
