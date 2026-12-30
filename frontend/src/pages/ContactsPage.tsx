@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, apiBlob, apiForm, deleteContact as deleteContactRequest, getDefaultSequence, updateContact as updateContactRequest } from "../api/client";
-import type { Contact, ContactCreate, ContactUpdate, FollowUpSequence } from "../api/types";
+import type { Contact, ContactCreate, ContactUpdate, Deal, FollowUpSequence } from "../api/types";
+import { budgetWindow, formatInr } from "../utils/budget";
 import Modal from "../components/Modal";
 
 type CsvFailedRow = {
@@ -31,6 +32,7 @@ function downloadBlob(filename: string, blob: Blob) {
 
 export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const [deals, setDeals] = useState<Deal[]>([]);
   const [sequence, setSequence] = useState<FollowUpSequence | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -59,12 +61,14 @@ export default function ContactsPage() {
     setError(null);
     setLoading(true);
     try {
-      const [contactRows, sequenceRow] = await Promise.all([
+      const [contactRows, sequenceRow, dealRows] = await Promise.all([
         api<Contact[]>("/contacts"),
         getDefaultSequence(),
+        api<Deal[]>("/deals").catch(() => [] as Deal[]),
       ]);
       setContacts(contactRows);
       setSequence(sequenceRow);
+      setDeals(dealRows);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load contacts");
     } finally {
@@ -75,6 +79,12 @@ export default function ContactsPage() {
   useEffect(() => {
     void load();
   }, []);
+
+  const contactNames = useMemo(() => new Map(contacts.map((c) => [c.id, c.name])), [contacts]);
+
+  async function saveProperties(contactId: string, dealIds: string[]) {
+    return api<Contact>(`/contacts/${contactId}/properties`, { method: "PUT", body: JSON.stringify({ deal_ids: dealIds }) });
+  }
 
   return (
     <div className="page">
@@ -195,7 +205,11 @@ export default function ContactsPage() {
           <tbody>
             {contacts.map((c) => (
               <tr key={c.id}>
-                <td className="colName">{c.name}</td>
+                <td className="colName">
+                  <button className="linkBtn" type="button" onClick={() => setEditingContact(c)} title="Edit client details">
+                    {c.name}
+                  </button>
+                </td>
                 <td>{c.occupation || "-"}</td>
                 <td className="colRole">{c.role}</td>
                 <td className="colBudget">{c.budget || "-"}</td>
@@ -260,10 +274,14 @@ export default function ContactsPage() {
 
       <Modal title="Create Contact" open={createOpen} onClose={() => setCreateOpen(false)}>
         <CreateContactForm
-          onCreate={async (payload) => {
-            const created = await api<Contact>("/contacts", { method: "POST", body: JSON.stringify(payload) });
+          deals={deals}
+          contactNames={contactNames}
+          onCreate={async (payload, dealIds) => {
+            let created = await api<Contact>("/contacts", { method: "POST", body: JSON.stringify(payload) });
+            if (dealIds.length) created = await saveProperties(created.id, dealIds);
             setContacts((prev) => [created, ...prev]);
             setCreateOpen(false);
+            if (dealIds.length) void load();
           }}
         />
       </Modal>
@@ -274,10 +292,17 @@ export default function ContactsPage() {
             key={editingContact.id}
             initialValue={editingContact}
             submitLabel="Save changes"
-            onCreate={async (payload) => {
-              const updated = await updateContactRequest(editingContact.id, payload as ContactUpdate);
+            deals={deals}
+            contactNames={contactNames}
+            contactId={editingContact.id}
+            onCreate={async (payload, dealIds) => {
+              let updated = await updateContactRequest(editingContact.id, payload as ContactUpdate);
+              const before = (editingContact.properties ?? []).map((p) => p.id).sort().join(",");
+              const propsChanged = before !== [...dealIds].sort().join(",");
+              if (propsChanged) updated = await saveProperties(editingContact.id, dealIds);
               setContacts((prev) => prev.map((row) => (row.id === updated.id ? updated : row)));
               setEditingContact(null);
+              if (propsChanged) void load();
             }}
           />
         ) : null}
@@ -290,10 +315,16 @@ function CreateContactForm({
   onCreate,
   initialValue,
   submitLabel = "Create contact",
+  deals,
+  contactNames,
+  contactId,
 }: {
-  onCreate: (payload: ContactCreate) => Promise<void>;
+  onCreate: (payload: ContactCreate, dealIds: string[]) => Promise<void>;
   initialValue?: Partial<Contact> | null;
   submitLabel?: string;
+  deals: Deal[];
+  contactNames: Map<string, string>;
+  contactId?: string;
 }) {
   const [name, setName] = useState(initialValue?.name ?? "");
   const [occupation, setOccupation] = useState(initialValue?.occupation ?? "");
@@ -303,7 +334,9 @@ function CreateContactForm({
   const [email, setEmail] = useState(initialValue?.email ?? "");
   const [tags, setTags] = useState(initialValue?.tags ?? "");
   const [notes, setNotes] = useState(initialValue?.notes ?? "");
+  const [dealIds, setDealIds] = useState<string[]>((initialValue?.properties ?? []).map((p) => p.id));
   const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const canSubmit = name.trim().length >= 2 && !busy;
 
@@ -314,6 +347,7 @@ function CreateContactForm({
         e.preventDefault();
         if (!canSubmit) return;
         setBusy(true);
+        setFormError(null);
         try {
           await onCreate({
             name: name.trim(),
@@ -324,7 +358,9 @@ function CreateContactForm({
             email: email.trim() || null,
             tags: tags.trim(),
             notes: notes.trim()
-          });
+          }, dealIds);
+        } catch (err) {
+          setFormError(err instanceof Error ? err.message : "Could not save contact");
         } finally {
           setBusy(false);
         }
@@ -354,6 +390,17 @@ function CreateContactForm({
         Client budget
         <input value={budget} maxLength={120} onChange={(e) => setBudget(e.target.value)} placeholder="e.g. 80L - 1.2 Cr" />
       </label>
+      <div className="formField">
+        <span>Properties</span>
+        <PropertyPicker
+          deals={deals}
+          budget={budget}
+          selected={dealIds}
+          onChange={setDealIds}
+          contactNames={contactNames}
+          contactId={contactId}
+        />
+      </div>
       <label>
         Phone
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98XXXXXXXX" />
@@ -370,11 +417,119 @@ function CreateContactForm({
         Notes
         <textarea className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Preferences, urgency, and follow-up context" />
       </label>
+      {formError ? <div className="alert">{formError}</div> : null}
       <div className="row right">
         <button className="btn" disabled={!canSubmit} type="submit">
           {busy ? "Saving..." : submitLabel}
         </button>
       </div>
     </form>
+  );
+}
+
+function PropertyPicker({
+  deals,
+  budget,
+  selected,
+  onChange,
+  contactNames,
+  contactId,
+}: {
+  deals: Deal[];
+  budget: string;
+  selected: string[];
+  onChange: (ids: string[]) => void;
+  contactNames: Map<string, string>;
+  contactId?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const budgetRange = useMemo(() => budgetWindow(budget, 0.2), [budget]);
+  const selectedSet = useMemo(() => new Set(selected), [selected]);
+  const byId = useMemo(() => new Map(deals.map((d) => [d.id, d])), [deals]);
+
+  const inBudget = (deal: Deal) =>
+    budgetRange != null && deal.ticket_size != null && deal.ticket_size >= budgetRange[0] && deal.ticket_size <= budgetRange[1];
+
+  const options = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return deals
+      .filter((deal) => {
+        if (term && !`${deal.title} ${deal.city} ${deal.area}`.toLowerCase().includes(term)) return false;
+        if (showAll || budgetRange == null) return true;
+        return inBudget(deal) || selectedSet.has(deal.id);
+      })
+      .sort((a, b) => Number(inBudget(b)) - Number(inBudget(a)) || (a.ticket_size ?? Infinity) - (b.ticket_size ?? Infinity));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deals, query, showAll, budgetRange, selectedSet]);
+
+  const toggle = (id: string) => onChange(selectedSet.has(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+  const inBudgetCount = budgetRange ? deals.filter(inBudget).length : 0;
+
+  return (
+    <div className="propPicker">
+      {selected.length ? (
+        <div className="propChips">
+          {selected.map((id) => (
+            <span key={id} className="tag propChip">
+              {byId.get(id)?.title ?? "Property"}
+              <button type="button" aria-label="Remove property" onClick={() => toggle(id)}>×</button>
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <button type="button" className="propPickerToggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <span>{selected.length ? `${selected.length} selected` : "Select properties"}</span>
+        <span aria-hidden>{open ? "▴" : "▾"}</span>
+      </button>
+      {open ? (
+        <div className="propPickerPanel">
+          <input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search property by name, city or area"
+            aria-label="Search properties"
+          />
+          <div className="propPickerMeta">
+            <span className="muted small">
+              {budgetRange
+                ? `${inBudgetCount} within budget ±20% (${formatInr(budgetRange[0])} – ${formatInr(budgetRange[1])})`
+                : budget.trim()
+                  ? "Budget not recognised — showing all properties"
+                  : "Add a client budget to see matching properties"}
+            </span>
+            {budgetRange ? (
+              <label className="propPickerAll">
+                <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Show all
+              </label>
+            ) : null}
+          </div>
+          <div className="propPickerList" role="listbox" aria-multiselectable="true">
+            {options.length ? (
+              options.map((deal) => {
+                const linkedTo = deal.contact_id && deal.contact_id !== contactId ? contactNames.get(deal.contact_id) : null;
+                return (
+                  <label key={deal.id} className="propOption">
+                    <input type="checkbox" checked={selectedSet.has(deal.id)} onChange={() => toggle(deal.id)} />
+                    <span className="propOptionMain">
+                      <b>{deal.title}</b>
+                      <span className="muted small">
+                        {[deal.area, deal.city].filter(Boolean).join(", ") || "No location"} · {formatInr(deal.ticket_size)}
+                        {linkedTo ? ` · linked to ${linkedTo}` : ""}
+                      </span>
+                    </span>
+                    {inBudget(deal) ? <span className="propBadge">In budget</span> : null}
+                  </label>
+                );
+              })
+            ) : (
+              <div className="muted small propEmpty">No properties match. Try "Show all" or another search.</div>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }

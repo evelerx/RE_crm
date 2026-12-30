@@ -1024,6 +1024,12 @@ class ContactUpdate(BaseModel):
     notes: Optional[str] = None
 
 
+class ContactPropertiesUpdate(BaseModel):
+    """Full set of deals/properties that should be linked to a contact."""
+
+    deal_ids: List[UUID] = Field(default_factory=list, max_length=200)
+
+
 class ContactPropertyRef(BaseModel):
     """A deal/property linked to a contact through Deal.contact_id."""
 

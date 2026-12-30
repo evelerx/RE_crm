@@ -9,7 +9,7 @@ from ..auth import get_current_user
 from ..db import get_session
 from ..enterprise_scope import assign_enterprise_fields, is_workspace_manager, user_can_access_record, user_can_edit_record, user_read_filter
 from ..models import Contact, Deal, User
-from ..schemas import ContactCreate, ContactPropertyRef, ContactRead, ContactUpdate
+from ..schemas import ContactCreate, ContactPropertiesUpdate, ContactPropertyRef, ContactRead, ContactUpdate
 
 
 router = APIRouter(prefix="/contacts", tags=["contacts"])
@@ -92,6 +92,46 @@ def update_contact(
     session.add(contact)
     session.commit()
     session.refresh(contact)
+    return _with_properties(session, user, [contact])[0]
+
+
+@router.put("/{contact_id}/properties", response_model=ContactRead)
+def set_contact_properties(
+    contact_id: UUID,
+    payload: ContactPropertiesUpdate,
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
+    """Link exactly these deals/properties to the contact; unlink the rest.
+
+    A deal holds one contact, so selecting a deal linked to another client moves it here.
+    """
+    contact = session.get(Contact, contact_id)
+    if not contact or not user_can_edit_record(contact, user):
+        raise HTTPException(status_code=404, detail="Contact not found")
+
+    wanted = set(payload.deal_ids)
+    now = datetime.utcnow()
+    current = session.exec(
+        select(Deal).where(Deal.contact_id == contact.id).where(user_read_filter(Deal, user))
+    ).all()
+    for deal in current:
+        if deal.id not in wanted and user_can_edit_record(deal, user):
+            deal.contact_id = None
+            deal.updated_at = now
+            session.add(deal)
+    for deal_id in wanted:
+        deal = session.get(Deal, deal_id)
+        if not deal or not user_can_access_record(deal, user):
+            raise HTTPException(status_code=404, detail="Property not found")
+        if deal.contact_id == contact.id:
+            continue
+        if not user_can_edit_record(deal, user):
+            raise HTTPException(status_code=403, detail=f"You can't change the client on '{deal.title}'")
+        deal.contact_id = contact.id
+        deal.updated_at = now
+        session.add(deal)
+    session.commit()
     return _with_properties(session, user, [contact])[0]
 
 
