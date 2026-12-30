@@ -36,6 +36,12 @@ export type DealCreate = Partial<Omit<Deal, "id" | "created_at" | "updated_at" |
   title: string;
 };
 
+export type ContactProperty = {
+  id: string;
+  title: string;
+  stage: string;
+};
+
 export type Contact = {
   id: string;
   name: string;
@@ -43,10 +49,12 @@ export type Contact = {
   phone: string | null;
   email: string | null;
   role: string;
+  budget: string;
   tags: string;
   notes: string;
   created_at: string;
   updated_at: string;
+  properties: ContactProperty[];
 };
 
 export type ContactCreate = {
@@ -55,6 +63,7 @@ export type ContactCreate = {
   phone?: string | null;
   email?: string | null;
   role?: string;
+  budget?: string;
   tags?: string;
   notes?: string;
 };

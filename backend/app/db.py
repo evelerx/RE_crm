@@ -354,6 +354,8 @@ def _sqlite_best_effort_migrate() -> None:
                 _sqlite_add_column(conn, "contact", "created_by_user_id VARCHAR")
             if "occupation" not in cols:
                 _sqlite_add_column(conn, "contact", "occupation VARCHAR DEFAULT ''")
+            if "budget" not in cols:
+                _sqlite_add_column(conn, "contact", "budget VARCHAR DEFAULT ''")
         if _sqlite_table_exists(conn, "activity"):
             cols = _sqlite_table_columns(conn, "activity")
             if "owner_id" not in cols:
@@ -574,6 +576,9 @@ def _postgres_best_effort_migrate() -> None:
                   IF to_regclass('activity') IS NOT NULL THEN
                     ALTER TABLE activity ADD COLUMN IF NOT EXISTS assigned_by_id UUID;
                     ALTER TABLE activity ADD COLUMN IF NOT EXISTS team_id UUID;
+                  END IF;
+                  IF to_regclass('contact') IS NOT NULL THEN
+                    ALTER TABLE contact ADD COLUMN IF NOT EXISTS budget VARCHAR DEFAULT '';
                   END IF;
                   IF to_regclass('workspacepolicy') IS NOT NULL THEN
                     ALTER TABLE workspacepolicy ALTER COLUMN storage_limit_bytes TYPE BIGINT;

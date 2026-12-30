@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, apiBlob, apiForm, deleteContact as deleteContactRequest, getDefaultSequence, updateContact as updateContactRequest } from "../api/client";
 import type { Contact, ContactCreate, ContactUpdate, FollowUpSequence } from "../api/types";
 import Modal from "../components/Modal";
@@ -183,6 +184,8 @@ export default function ContactsPage() {
               <th className="colName">Name</th>
               <th>Occupation</th>
               <th className="colRole">Purpose</th>
+              <th className="colBudget">Client budget</th>
+              <th className="colProperty">Property</th>
               <th className="colPhone">Phone</th>
               <th className="colEmail">Email</th>
               <th className="colTags">Feedback</th>
@@ -195,6 +198,20 @@ export default function ContactsPage() {
                 <td className="colName">{c.name}</td>
                 <td>{c.occupation || "-"}</td>
                 <td className="colRole">{c.role}</td>
+                <td className="colBudget">{c.budget || "-"}</td>
+                <td className="colProperty">
+                  {c.properties?.length ? (
+                    <div className="contactProps">
+                      {c.properties.map((p) => (
+                        <Link key={p.id} to={`/deals/${p.id}`} className="tag" title={p.stage ? `Stage: ${p.stage}` : undefined}>
+                          {p.title}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : (
+                    "-"
+                  )}
+                </td>
                 <td className="colPhone">{c.phone ?? "-"}</td>
                 <td className="colEmail">{c.email ?? "-"}</td>
                 <td className="colTags">{c.tags || "-"}</td>
@@ -225,14 +242,14 @@ export default function ContactsPage() {
             {loading ? (
               [1, 2, 3, 4, 5].map((i) => (
                 <tr key={i}>
-                  {[80, 55, 40, 50, 60, 45, 38].map((w, j) => (
+                  {[80, 55, 40, 45, 60, 50, 60, 45, 38].map((w, j) => (
                     <td key={j}><div className="skeletonBar" style={{ width: `${w}%` }} /></td>
                   ))}
                 </tr>
               ))
             ) : contacts.length === 0 ? (
               <tr>
-                <td colSpan={7} className="muted">
+                <td colSpan={9} className="muted">
                   No contacts yet. Add your first one to start building deal relationships.
                 </td>
               </tr>
@@ -281,6 +298,7 @@ function CreateContactForm({
   const [name, setName] = useState(initialValue?.name ?? "");
   const [occupation, setOccupation] = useState(initialValue?.occupation ?? "");
   const [role, setRole] = useState(initialValue?.role ?? "buyer");
+  const [budget, setBudget] = useState(initialValue?.budget ?? "");
   const [phone, setPhone] = useState(initialValue?.phone ?? "");
   const [email, setEmail] = useState(initialValue?.email ?? "");
   const [tags, setTags] = useState(initialValue?.tags ?? "");
@@ -301,6 +319,7 @@ function CreateContactForm({
             name: name.trim(),
             occupation: occupation.trim(),
             role,
+            budget: budget.trim(),
             phone: phone.trim() || null,
             email: email.trim() || null,
             tags: tags.trim(),
@@ -332,6 +351,10 @@ function CreateContactForm({
         </label>
       </div>
       <label>
+        Client budget
+        <input value={budget} maxLength={120} onChange={(e) => setBudget(e.target.value)} placeholder="e.g. 80L - 1.2 Cr" />
+      </label>
+      <label>
         Phone
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98XXXXXXXX" />
       </label>
@@ -345,7 +368,7 @@ function CreateContactForm({
       </label>
       <label>
         Notes
-        <textarea className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Budget, preferences, urgency, and follow-up context" />
+        <textarea className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Preferences, urgency, and follow-up context" />
       </label>
       <div className="row right">
         <button className="btn" disabled={!canSubmit} type="submit">

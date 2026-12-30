@@ -152,6 +152,7 @@ class Contact(SQLModel, table=True):
     phone: Optional[str] = None
     email: Optional[str] = None
     role: str = "buyer"  # buyer | seller | investor | tenant | other
+    budget: str = ""  # free text as brokers write it, e.g. "80L - 1.2 Cr"
     tags: str = ""  # comma-separated for MVP
     notes: str = ""
     created_at: datetime = Field(default_factory=datetime.utcnow)

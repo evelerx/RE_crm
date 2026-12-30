@@ -4335,3 +4335,9 @@ textarea.textarea {
     max-width: 100%;
   }
 }
+
+/* Contacts: client budget + linked property columns */
+.colBudget { white-space: nowrap; }
+.colProperty { min-width: 160px; max-width: 260px; }
+.contactProps { display: flex; flex-wrap: wrap; gap: 4px; }
+.contactProps .tag { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }

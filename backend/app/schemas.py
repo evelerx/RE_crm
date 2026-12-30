@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Optional
+from typing import List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -1008,6 +1008,7 @@ class ContactCreate(BaseModel):
     phone: Optional[str] = None
     email: Optional[str] = None
     role: str = "buyer"
+    budget: str = Field(default="", max_length=120)
     tags: str = ""
     notes: str = ""
 
@@ -1018,8 +1019,17 @@ class ContactUpdate(BaseModel):
     phone: Optional[str] = None
     email: Optional[str] = None
     role: Optional[str] = None
+    budget: Optional[str] = Field(default=None, max_length=120)
     tags: Optional[str] = None
     notes: Optional[str] = None
+
+
+class ContactPropertyRef(BaseModel):
+    """A deal/property linked to a contact through Deal.contact_id."""
+
+    id: UUID
+    title: str
+    stage: str = ""
 
 
 class ContactRead(BaseModel):
@@ -1029,10 +1039,12 @@ class ContactRead(BaseModel):
     phone: Optional[str] = None
     email: Optional[str] = None
     role: str
+    budget: str = ""
     tags: str
     notes: str
     created_at: datetime
     updated_at: datetime
+    properties: List[ContactPropertyRef] = []
 
 
 class DealCreate(BaseModel):

@@ -8,11 +8,30 @@ from sqlmodel import Session, col, select
 from ..auth import get_current_user
 from ..db import get_session
 from ..enterprise_scope import assign_enterprise_fields, is_workspace_manager, user_can_access_record, user_can_edit_record, user_read_filter
-from ..models import Contact, User
-from ..schemas import ContactCreate, ContactRead, ContactUpdate
+from ..models import Contact, Deal, User
+from ..schemas import ContactCreate, ContactPropertyRef, ContactRead, ContactUpdate
 
 
 router = APIRouter(prefix="/contacts", tags=["contacts"])
+
+
+def _with_properties(session: Session, user: User, contacts: List[Contact]) -> List[ContactRead]:
+    """Attach the deals/properties linked to each contact, in one query."""
+    ids = [c.id for c in contacts]
+    linked: dict[UUID, list[ContactPropertyRef]] = {cid: [] for cid in ids}
+    if ids:
+        deals = session.exec(
+            select(Deal)
+            .where(col(Deal.contact_id).in_(ids))
+            .where(user_read_filter(Deal, user))
+            .order_by(col(Deal.updated_at).desc())
+        ).all()
+        for deal in deals:
+            linked[deal.contact_id].append(ContactPropertyRef(id=deal.id, title=deal.title, stage=deal.stage or ""))
+    return [
+        ContactRead.model_validate(c, from_attributes=True).model_copy(update={"properties": linked.get(c.id, [])})
+        for c in contacts
+    ]
 
 
 @router.get("", response_model=List[ContactRead])
@@ -25,7 +44,7 @@ def list_contacts(
         .where(user_read_filter(Contact, user))
         .order_by(col(Contact.updated_at).desc())
     )
-    return session.exec(stmt).all()
+    return _with_properties(session, user, list(session.exec(stmt).all()))
 
 
 @router.post("", response_model=ContactRead)
@@ -51,7 +70,7 @@ def get_contact(
     contact = session.get(Contact, contact_id)
     if not contact or not user_can_access_record(contact, user):
         raise HTTPException(status_code=404, detail="Contact not found")
-    return contact
+    return _with_properties(session, user, [contact])[0]
 
 
 @router.patch("/{contact_id}", response_model=ContactRead)
@@ -73,7 +92,7 @@ def update_contact(
     session.add(contact)
     session.commit()
     session.refresh(contact)
-    return contact
+    return _with_properties(session, user, [contact])[0]
 
 
 @router.delete("/{contact_id}")
